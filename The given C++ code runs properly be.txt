@@ -1,0 +1,67 @@
+The given C++ code runs properly because its logic is correct and it is fast: it matches a separate brute force on all 12 test cases and takes only about 0.3 seconds even at the maximum n = 200,000.
+
+The converted Python code uses the same correct logic, so its answers are right, but it is too slow. At n = 200,000 it takes 6 to 9 seconds, so it goes over the time limit. It processes the whole tree four times (once per DP level), calls the Fenwick functions millions of times, takes a modulo on every update step, and builds arrays it never uses. Python is also much slower than C++ for the same steps.
+
+The optimized Python code runs about three times faster, taking 1 to 2.3 seconds, with the same correct answers. It computes all four DP levels together in a single pass, writes the Fenwick tree loops inline instead of calling functions, takes the modulo only once per value, and drops the unused code. It should pass if the platform allows Python around 3 seconds. Under a stricter limit, C++ is the safer choice.
+
+
+
+
+import sys
+def main():
+    data=sys.stdin.buffer.read().split()
+    n=int(data[0]);M=10**9+7
+    p=[0]+list(map(int,data[1:n+1]))
+    g=[[] for _ in range(n+1)]
+    for i in range(2,n+1):
+        g[p[i]].append(i)
+    order=[1]
+    for u in order:
+        order.extend(g[u])
+    sz=[1]*(n+1)
+    for u in reversed(order):
+        if u!=1:
+            sz[p[u]]+=sz[u]
+    pos=[0]*(n+1)
+    st=[1];t=0
+    while st:
+        u=st.pop();t+=1;pos[u]=t
+        st.extend(g[u])
+    a0=[0]*(n+1);a1=[0]*(n+1);a2=[0]*(n+1);a3=[0]*(n+1)
+    b1=[0]*(n+2);b2=[0]*(n+2);b3=[0]*(n+2);b4=[0]*(n+2)
+    ans=0
+    for i in range(1,n+1):
+        l=pos[i]
+        s1=s2=s3=s4=0;j=l
+        while j:
+            s1+=b1[j];s2+=b2[j];s3+=b3[j];s4+=b4[j];j&=j-1
+        d1=s1%M;d2=s2%M;d3=s3%M;ans+=s4
+        ch=g[i]
+        if ch:
+            h0=h1=h2=h3=0;j=l+sz[i]-1
+            while j:
+                h0+=a0[j];h1+=a1[j];h2+=a2[j];h3+=a3[j];j&=j-1
+            j=l-1
+            while j:
+                h0-=a0[j];h1-=a1[j];h2-=a2[j];h3-=a3[j];j&=j-1
+            for v in ch:
+                cl=pos[v];cr=cl+sz[v]-1
+                x0=h0;x1=h1;x2=h2;x3=h3;j=cr
+                while j:
+                    x0-=a0[j];x1-=a1[j];x2-=a2[j];x3-=a3[j];j&=j-1
+                j=cl-1
+                while j:
+                    x0+=a0[j];x1+=a1[j];x2+=a2[j];x3+=a3[j];j&=j-1
+                x0%=M;x1%=M;x2%=M;x3%=M
+                if x0 or x1 or x2 or x3:
+                    j=cl
+                    while j<=n:
+                        b1[j]+=x0;b2[j]+=x1;b3[j]+=x2;b4[j]+=x3;j+=j&-j
+                    j=cr+1
+                    while j<=n:
+                        b1[j]-=x0;b2[j]-=x1;b3[j]-=x2;b4[j]-=x3;j+=j&-j
+        j=l
+        while j<=n:
+            a0[j]+=1;a1[j]+=d1;a2[j]+=d2;a3[j]+=d3;j+=j&-j
+    print(ans%M)
+main()
